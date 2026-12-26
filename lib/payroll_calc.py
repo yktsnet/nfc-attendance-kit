@@ -100,7 +100,7 @@ def build_daily_payroll_records(
             fset.add("missing_hourly_yen")
 
         rounded = (raw_min // unit) * unit
-        yen = (rounded * hourly) // 60
+        yen = (rounded * hourly) // 60 if hourly > 0 else 0
         rid = _rid(d, emp)
 
         if fset:

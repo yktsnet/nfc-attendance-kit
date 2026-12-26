@@ -315,6 +315,18 @@ class TestLedgerGaps:
         assert "missing_hourly_yen" in recs[0]["flags"]
         assert recs[0]["yen"] == 0
 
+    # Guarantee: build_daily_payroll_records sets missing_hourly_yen if HOURLY_YEN is 0 or less.
+    # Guarantee: build_daily_payroll_records sets yen to 0 if HOURLY_YEN is 0 or less.
+    def test_negative_hourly_yen_does_not_pay_negative(self, tmp_path):
+        root = self._repo(tmp_path, "NAME=T\nHOURLY_YEN=-600\nROUND_UNIT_MINUTES=5\n")
+        events = [
+            ev(ts(2026, 1, 10, 9, 0), "emp03", "IN"),
+            ev(ts(2026, 1, 10, 10, 0), "emp03", "OUT"),
+        ]
+        recs, _ = build_daily_payroll_records(root, events)
+        assert "missing_hourly_yen" in recs[0]["flags"]
+        assert recs[0]["yen"] == 0
+
     # Guarantee: build_daily_payroll_records rounds in units of 5 minutes if ROUND_UNIT_MINUTES is negative.
     def test_negative_round_unit_defaults_to_5(self, tmp_path):
         root = self._repo(tmp_path, "NAME=T\nHOURLY_YEN=1200\nROUND_UNIT_MINUTES=-3\n")

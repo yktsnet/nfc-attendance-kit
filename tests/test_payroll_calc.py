@@ -74,8 +74,8 @@ class TestNormalFlow:
         assert recs[0]["min_raw"] == 67
         assert recs[0]["min"] == 65
 
-    # Guarantee: build_daily_payroll_records returns one record for each pair of date and employee.
-    # Guarantee: summary["days_emps"] is the number of returned records.
+    # Guarantee: build_daily_payroll_records returns one record for each pair of date and employee that has at least 1 minute of work or a flag.
+    # Guarantee: summary["days_emps"] is the number of pairs of date and employee that have an IN-OUT pair or a flag, including pairs under 1 minute that get no record.
     def test_multiple_days(self, repo):
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
@@ -147,7 +147,7 @@ class TestRoundingAndHourly:
 
 class TestAnomalyFlags:
     # Guarantee: build_daily_payroll_records sets orphan_out on the date of an OUT that has no matching IN.
-    # Guarantee: build_daily_payroll_records sets yen to 0 on the date of an OUT that has no matching IN.
+    # Guarantee: build_daily_payroll_records does not count an OUT that has no matching IN toward the minutes or yen of its date.
     def test_orphan_out(self, repo):
         events = [ev(ts(2026, 1, 10, 10, 0), "emp01", "OUT")]
         recs, _ = build_daily_payroll_records(repo, events)

@@ -23,14 +23,14 @@ def ts(y, mo, d, h, m, s=0) -> datetime:
 
 
 class TestDebounce:
-    # Guarantee: apply_rules returns an empty list for a tap less than 5 minutes after the previous tap of the same UID.
+    # Guarantee: apply_rules returns an empty list for a tap less than 5 minutes after the last tap of the same UID that was not suppressed.
     def test_tap_within_5min_ignored(self):
         st = State.empty()
         apply_rules(st, ts(2026, 1, 10, 9, 0), UID, EMP)
         result = apply_rules(st, ts(2026, 1, 10, 9, 4, 59), UID, EMP)
         assert result == []
 
-    # Guarantee: apply_rules processes a tap exactly 5 minutes after the previous tap of the same UID.
+    # Guarantee: apply_rules processes a tap exactly 5 minutes after the last tap of the same UID that was not suppressed.
     def test_tap_at_exactly_5min_processed(self):
         st = State.empty()
         apply_rules(st, ts(2026, 1, 10, 9, 0), UID, EMP)
@@ -38,7 +38,7 @@ class TestDebounce:
         assert len(result) == 1
         assert result[0]["act"] == "OUT"
 
-    # Guarantee: apply_rules processes a tap more than 5 minutes after the previous tap of the same UID.
+    # Guarantee: apply_rules processes a tap more than 5 minutes after the last tap of the same UID that was not suppressed.
     def test_tap_after_5min_processed(self):
         st = State.empty()
         apply_rules(st, ts(2026, 1, 10, 9, 0), UID, EMP)
@@ -70,7 +70,7 @@ class TestBasicSequence:
         assert result[0]["act"] == "IN"
         assert result[0]["emp"] == EMP
 
-    # Guarantee: apply_rules returns an OUT event for the next tap of a UID that is already IN.
+    # Guarantee: apply_rules returns an OUT event for the next tap on the same day of a UID that is already IN.
     def test_second_tap_is_out(self):
         st = State.empty()
         apply_rules(st, ts(2026, 1, 10, 9, 0), UID, EMP)
@@ -173,7 +173,7 @@ class TestDayRollover:
 
 
 class TestTimeout:
-    # Guarantee: apply_rules returns an ERROR event with code="timeout_15h" on a tap more than 15 hours after IN.
+    # Guarantee: apply_rules returns an ERROR event with code="timeout_15h" on a tap on the same day more than 15 hours after IN.
     def test_in_then_16h_later_same_day_emits_timeout(self):
         st = State.empty()
         t0 = ts(2026, 1, 10, 0, 0)
@@ -194,7 +194,7 @@ class TestTimeout:
         acts = [e["act"] for e in result]
         assert "ERROR" not in acts
 
-    # Guarantee: sweep_errors returns an ERROR event with code="timeout_15h" for a UID that is still inside more than 15 hours after IN.
+    # Guarantee: sweep_errors returns an ERROR event with code="timeout_15h" for a UID that is still inside on the same day more than 15 hours after IN.
     def test_sweep_errors_timeout(self):
         st = State.empty()
         apply_rules(st, ts(2026, 1, 10, 0, 0), UID, EMP)

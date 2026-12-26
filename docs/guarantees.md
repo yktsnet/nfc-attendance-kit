@@ -7,12 +7,12 @@ Behavior not listed here is not a promise and may change without notice.
 
 | Guarantee | Test |
 |---|---|
-| apply_rules returns an empty list for a tap less than 5 minutes after the previous tap of the same UID. | `test_tap_within_5min_ignored` |
-| apply_rules processes a tap exactly 5 minutes after the previous tap of the same UID. | `test_tap_at_exactly_5min_processed` |
-| apply_rules processes a tap more than 5 minutes after the previous tap of the same UID. | `test_tap_after_5min_processed` |
+| apply_rules returns an empty list for a tap less than 5 minutes after the last tap of the same UID that was not suppressed. | `test_tap_within_5min_ignored` |
+| apply_rules processes a tap exactly 5 minutes after the last tap of the same UID that was not suppressed. | `test_tap_at_exactly_5min_processed` |
+| apply_rules processes a tap more than 5 minutes after the last tap of the same UID that was not suppressed. | `test_tap_after_5min_processed` |
 | The 5-minute suppression in apply_rules is independent for each UID and does not block a tap of another UID. | `test_debounce_is_per_uid` |
 | apply_rules returns, for the first tap of a UID, an IN event that has the passed employee ID in emp. | `test_first_tap_is_in` |
-| apply_rules returns an OUT event for the next tap of a UID that is already IN. | `test_second_tap_is_out` |
+| apply_rules returns an OUT event for the next tap on the same day of a UID that is already IN. | `test_second_tap_is_out` |
 | apply_rules returns an empty list for a tap on the same day after OUT. | `test_out_then_same_day_tap_ignored` |
 | apply_rules returns an IN event for a tap on the next day after OUT. | `test_out_then_next_day_tap_is_in` |
 | apply_rules uses, for a tap whose emp is "unknown", the employee ID already recorded for that UID as emp. | `test_unknown_emp_tap_uses_last_known_emp` |
@@ -21,9 +21,9 @@ Behavior not listed here is not a promise and may change without notice.
 | In the events apply_rules returns for day_rollover, ERROR comes before IN. | `test_day_rollover_order_error_before_in` |
 | sweep_errors returns an ERROR event with code="day_rollover" for a UID that is still inside across a day boundary. | `test_sweep_errors_day_rollover` |
 | The next tap of a UID for which sweep_errors returned day_rollover is IN. | `test_sweep_errors_after_rollover_uid_is_outside` |
-| apply_rules returns an ERROR event with code="timeout_15h" on a tap more than 15 hours after IN. | `test_in_then_16h_later_same_day_emits_timeout` |
+| apply_rules returns an ERROR event with code="timeout_15h" on a tap on the same day more than 15 hours after IN. | `test_in_then_16h_later_same_day_emits_timeout` |
 | apply_rules does not return an ERROR event on a tap 14 hours after IN. | `test_in_then_14h_later_no_timeout` |
-| sweep_errors returns an ERROR event with code="timeout_15h" for a UID that is still inside more than 15 hours after IN. | `test_sweep_errors_timeout` |
+| sweep_errors returns an ERROR event with code="timeout_15h" for a UID that is still inside on the same day more than 15 hours after IN. | `test_sweep_errors_timeout` |
 | sweep_errors returns no error for a UID that is not inside. | `test_not_inside_no_error` |
 | sweep_errors returns an empty list for an empty state. | `test_empty_state_no_error` |
 | sweep_errors returns errors only for the UIDs that are inside among multiple UIDs. | `test_multiple_uids_only_inside_flagged` |
@@ -68,8 +68,8 @@ Behavior not listed here is not a promise and may change without notice.
 | build_daily_payroll_records puts the number of minutes between IN and OUT in min_raw. | `test_in_out_90min` |
 | build_daily_payroll_records puts in yen the amount at the hourly rate obtained by multiplying min by HOURLY_YEN. | `test_in_out_90min` |
 | build_daily_payroll_records puts in min the value of min_raw rounded down to units of ROUND_UNIT_MINUTES. | `test_rounding_truncates_down` |
-| build_daily_payroll_records returns one record for each pair of date and employee. | `test_multiple_days` |
-| summary["days_emps"] is the number of returned records. | `test_multiple_days` |
+| build_daily_payroll_records returns one record for each pair of date and employee that has at least 1 minute of work or a flag. | `test_multiple_days` |
+| summary["days_emps"] is the number of pairs of date and employee that have an IN-OUT pair or a flag, including pairs under 1 minute that get no record. | `test_multiple_days` |
 | summary["events"] is the total number of input events, including those whose ts cannot be parsed. | `test_summary_counts` |
 | summary["events_unknown_emp"] is the number of events whose emp is "unknown". | `test_summary_counts` |
 | build_daily_payroll_records returns an empty list if there are no events. | `test_zero_min_no_record` |
@@ -77,7 +77,7 @@ Behavior not listed here is not a promise and may change without notice.
 | build_daily_payroll_records sets yen to 0 if the employee's settings file does not exist. | `test_missing_hourly_yen_flag` |
 | build_daily_payroll_records rounds in units of 5 minutes if ROUND_UNIT_MINUTES is 0. | `test_round_unit_zero_defaults_to_5` |
 | build_daily_payroll_records sets orphan_out on the date of an OUT that has no matching IN. | `test_orphan_out` |
-| build_daily_payroll_records sets yen to 0 on the date of an OUT that has no matching IN. | `test_orphan_out` |
+| build_daily_payroll_records does not count an OUT that has no matching IN toward the minutes or yen of its date. | `test_orphan_out` |
 | build_daily_payroll_records sets missing_out on the date of an IN whose events ended without an OUT. | `test_missing_out_from_end_of_events` |
 | build_daily_payroll_records sets missing_out on the date of the IN when an ERROR comes after the IN. | `test_missing_out_from_error_event` |
 | build_daily_payroll_records sets error:<code> on the date of an ERROR event. | `test_error_flag_recorded` |

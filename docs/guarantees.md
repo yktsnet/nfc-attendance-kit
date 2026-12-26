@@ -95,6 +95,8 @@ Behavior not listed here is not a promise and may change without notice.
 | A record's id has a different value if the date differs. | `test_different_date_gives_different_id` |
 | build_daily_payroll_records sets missing_hourly_yen if HOURLY_YEN is 0 or less. | `test_zero_hourly_yen_sets_missing_hourly_yen` |
 | build_daily_payroll_records sets yen to 0 if HOURLY_YEN is 0 or less. | `test_zero_hourly_yen_sets_missing_hourly_yen` |
+| build_daily_payroll_records sets missing_hourly_yen if HOURLY_YEN is 0 or less. | `test_negative_hourly_yen_does_not_pay_negative` |
+| build_daily_payroll_records sets yen to 0 if HOURLY_YEN is 0 or less. | `test_negative_hourly_yen_does_not_pay_negative` |
 | build_daily_payroll_records rounds in units of 5 minutes if ROUND_UNIT_MINUTES is negative. | `test_negative_round_unit_defaults_to_5` |
 | build_daily_payroll_records sets error:error on the date of an ERROR event whose code is empty. | `test_error_without_code_records_error_error` |
 | summary["flags_days"] is the number of records that have a flag. | `test_summary_flags_days_counts_flagged_records` |

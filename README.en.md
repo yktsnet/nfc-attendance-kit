@@ -78,7 +78,7 @@ flowchart TD
 - Migration to cloud DB (PostgreSQL, etc.)
 - Attendance approval workflows and shift management
 
-The guarantees this system makes, and the tests that enforce them, are listed in the [Guarantee Ledger](docs/guarantees/README.md) (Japanese).
+The guarantees this system makes, and the tests that enforce them, are listed in [Guarantees](docs/guarantees.md), which is generated from the `Guarantee:` comments right before the tests.
 
 ## Requirements
 

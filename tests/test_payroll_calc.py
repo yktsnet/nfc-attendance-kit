@@ -36,6 +36,8 @@ def repo(tmp_path):
 
 
 class TestNormalFlow:
+    # Guarantee: build_daily_payroll_records puts the number of minutes between IN and OUT in min_raw.
+    # Guarantee: build_daily_payroll_records puts in yen the amount at the hourly rate obtained by multiplying min by HOURLY_YEN.
     def test_in_out_60min(self, repo):
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
@@ -49,6 +51,8 @@ class TestNormalFlow:
         assert r["yen"] == 1200
         assert r["flags"] == []
 
+    # Guarantee: build_daily_payroll_records puts the number of minutes between IN and OUT in min_raw.
+    # Guarantee: build_daily_payroll_records puts in yen the amount at the hourly rate obtained by multiplying min by HOURLY_YEN.
     def test_in_out_90min(self, repo):
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
@@ -59,6 +63,7 @@ class TestNormalFlow:
         assert r["min_raw"] == 90
         assert r["yen"] == 1800
 
+    # Guarantee: build_daily_payroll_records puts in min the value of min_raw rounded down to units of ROUND_UNIT_MINUTES.
     def test_rounding_truncates_down(self, repo):
         # 67 分 → ROUND_UNIT=5 → 65 分
         events = [
@@ -69,6 +74,8 @@ class TestNormalFlow:
         assert recs[0]["min_raw"] == 67
         assert recs[0]["min"] == 65
 
+    # Guarantee: build_daily_payroll_records returns one record for each pair of date and employee that has at least 1 minute of work or a flag.
+    # Guarantee: summary["days_emps"] is the number of pairs of date and employee that have an IN-OUT pair or a flag, including pairs under 1 minute that get no record.
     def test_multiple_days(self, repo):
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
@@ -80,6 +87,8 @@ class TestNormalFlow:
         assert len(recs) == 2
         assert summary["days_emps"] == 2
 
+    # Guarantee: summary["events"] is the total number of input events, including those whose ts cannot be parsed.
+    # Guarantee: summary["events_unknown_emp"] is the number of events whose emp is "unknown".
     def test_summary_counts(self, repo):
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
@@ -97,11 +106,14 @@ class TestNormalFlow:
 
 
 class TestRoundingAndHourly:
+    # Guarantee: build_daily_payroll_records returns an empty list if there are no events.
     def test_zero_min_no_record(self, repo):
         # イベントなし → レコードなし
         recs, _ = build_daily_payroll_records(repo, [])
         assert recs == []
 
+    # Guarantee: build_daily_payroll_records sets missing_hourly_yen if the employee's settings file does not exist.
+    # Guarantee: build_daily_payroll_records sets yen to 0 if the employee's settings file does not exist.
     def test_missing_hourly_yen_flag(self, tmp_path):
         # emp99 の env ファイルが存在しない
         events = [
@@ -112,6 +124,7 @@ class TestRoundingAndHourly:
         assert "missing_hourly_yen" in recs[0]["flags"]
         assert recs[0]["yen"] == 0
 
+    # Guarantee: build_daily_payroll_records rounds in units of 5 minutes if ROUND_UNIT_MINUTES is 0.
     def test_round_unit_zero_defaults_to_5(self, tmp_path):
         emp_dir = tmp_path / "config" / "employees"
         emp_dir.mkdir(parents=True)
@@ -133,6 +146,8 @@ class TestRoundingAndHourly:
 
 
 class TestAnomalyFlags:
+    # Guarantee: build_daily_payroll_records sets orphan_out on the date of an OUT that has no matching IN.
+    # Guarantee: build_daily_payroll_records does not count an OUT that has no matching IN toward the minutes or yen of its date.
     def test_orphan_out(self, repo):
         events = [ev(ts(2026, 1, 10, 10, 0), "emp01", "OUT")]
         recs, _ = build_daily_payroll_records(repo, events)
@@ -140,12 +155,14 @@ class TestAnomalyFlags:
         assert "orphan_out" in recs[0]["flags"]
         assert recs[0]["yen"] == 0
 
+    # Guarantee: build_daily_payroll_records sets missing_out on the date of an IN whose events ended without an OUT.
     def test_missing_out_from_end_of_events(self, repo):
         # IN のみで OUT がないまま終わった場合
         events = [ev(ts(2026, 1, 10, 9, 0), "emp01", "IN")]
         recs, _ = build_daily_payroll_records(repo, events)
         assert "missing_out" in recs[0]["flags"]
 
+    # Guarantee: build_daily_payroll_records sets missing_out on the date of the IN when an ERROR comes after the IN.
     def test_missing_out_from_error_event(self, repo):
         # ERROR が来たら open_in がクリアされ missing_out が記録される
         events = [
@@ -156,6 +173,7 @@ class TestAnomalyFlags:
         jan10 = next(r for r in recs if r["date"] == "2026-01-10")
         assert "missing_out" in jan10["flags"]
 
+    # Guarantee: build_daily_payroll_records sets error:<code> on the date of an ERROR event.
     def test_error_flag_recorded(self, repo):
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
@@ -165,6 +183,7 @@ class TestAnomalyFlags:
         jan10 = next(r for r in recs if r["date"] == "2026-01-10")
         assert "error:timeout_15h" in jan10["flags"]
 
+    # Guarantee: build_daily_payroll_records sets double_in on the date of an IN that follows an unclosed IN.
     def test_double_in_sets_double_in_flag_on_second_day(self, repo):
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
@@ -174,6 +193,7 @@ class TestAnomalyFlags:
         jan11 = next(r for r in recs if r["date"] == "2026-01-11")
         assert "double_in" in jan11["flags"]
 
+    # Guarantee: build_daily_payroll_records sets missing_out on the date of the previous IN when a second IN comes.
     def test_double_in_sets_missing_out_on_first_day(self, repo):
         # バグ修正の検証: double_in 時に前日の d0 キーに missing_out が立つこと
         events = [
@@ -184,6 +204,8 @@ class TestAnomalyFlags:
         jan10 = next(r for r in recs if r["date"] == "2026-01-10")
         assert "missing_out" in jan10["flags"]
 
+    # Guarantee: build_daily_payroll_records sets double_in on the date of an IN that follows an unclosed IN.
+    # Guarantee: build_daily_payroll_records sets missing_out on the date of the previous IN when a second IN comes.
     def test_double_in_same_day(self, repo):
         # 同日に IN が二回来た場合
         events = [
@@ -195,6 +217,8 @@ class TestAnomalyFlags:
         assert "double_in" in jan10["flags"]
         assert "missing_out" in jan10["flags"]
 
+    # Guarantee: build_daily_payroll_records puts the minutes of work that crosses days in the record of the date of the IN side.
+    # Guarantee: build_daily_payroll_records sets cross_day on the date of the IN side when the dates of IN and OUT differ.
     def test_cross_day_flag(self, repo):
         # IN が前日、OUT が翌日
         events = [
@@ -214,6 +238,8 @@ class TestAnomalyFlags:
 
 
 class TestUnknownEmp:
+    # Guarantee: build_daily_payroll_records does not create records from events whose emp is "unknown".
+    # Guarantee: summary["events_unknown_emp"] is the number of events whose emp is "unknown".
     def test_unknown_emp_excluded_from_records(self, repo):
         events = [
             ev(ts(2026, 1, 10, 9, 0), "unknown", "IN"),
@@ -230,6 +256,8 @@ class TestUnknownEmp:
 
 
 class TestMalformedTimestamp:
+    # Guarantee: build_daily_payroll_records does not use events whose ts cannot be parsed in calculating records.
+    # Guarantee: summary["events"] is the total number of input events, including those whose ts cannot be parsed.
     def test_unparseable_ts_excluded(self, repo):
         events = [
             {"ts": "not-a-timestamp", "emp": "emp01", "act": "IN"},
@@ -243,6 +271,7 @@ class TestMalformedTimestamp:
 
 
 class TestRecordId:
+    # Guarantee: A record's id has the same value for the same pair of date and employee.
     def test_same_date_emp_gives_same_id(self, repo):
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
@@ -252,6 +281,7 @@ class TestRecordId:
         recs2, _ = build_daily_payroll_records(repo, events)
         assert recs1[0]["id"] == recs2[0]["id"]
 
+    # Guarantee: A record's id has a different value if the date differs.
     def test_different_date_gives_different_id(self, repo):
         events1 = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
@@ -273,6 +303,8 @@ class TestLedgerGaps:
         (emp_dir / "emp03.env").write_text(env_text)
         return tmp_path
 
+    # Guarantee: build_daily_payroll_records sets missing_hourly_yen if HOURLY_YEN is 0 or less.
+    # Guarantee: build_daily_payroll_records sets yen to 0 if HOURLY_YEN is 0 or less.
     def test_zero_hourly_yen_sets_missing_hourly_yen(self, tmp_path):
         root = self._repo(tmp_path, "NAME=T\nHOURLY_YEN=0\nROUND_UNIT_MINUTES=5\n")
         events = [
@@ -283,6 +315,7 @@ class TestLedgerGaps:
         assert "missing_hourly_yen" in recs[0]["flags"]
         assert recs[0]["yen"] == 0
 
+    # Guarantee: build_daily_payroll_records rounds in units of 5 minutes if ROUND_UNIT_MINUTES is negative.
     def test_negative_round_unit_defaults_to_5(self, tmp_path):
         root = self._repo(tmp_path, "NAME=T\nHOURLY_YEN=1200\nROUND_UNIT_MINUTES=-3\n")
         events = [
@@ -292,11 +325,13 @@ class TestLedgerGaps:
         recs, _ = build_daily_payroll_records(root, events)
         assert recs[0]["min"] == 5
 
+    # Guarantee: build_daily_payroll_records sets error:error on the date of an ERROR event whose code is empty.
     def test_error_without_code_records_error_error(self, repo):
         events = [ev(ts(2026, 1, 10, 9, 0), "emp01", "ERROR")]
         recs, _ = build_daily_payroll_records(repo, events)
         assert "error:error" in recs[0]["flags"]
 
+    # Guarantee: summary["flags_days"] is the number of records that have a flag.
     def test_summary_flags_days_counts_flagged_records(self, repo):
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),

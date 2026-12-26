@@ -78,7 +78,7 @@ flowchart TD
 - クラウド DB（PostgreSQL 等）への移行
 - 勤怠の承認ワークフロー・シフト管理
 
-外へ約束している振る舞いとテストの対応は、[保証台帳](docs/guarantees/README.md) にまとめている。
+外へ約束している振る舞いとテストの対応は、テストの直前の `Guarantee:` コメントから書き出した [保証の一覧](docs/guarantees.md)（英語）にまとめている。
 
 ## Requirements
 

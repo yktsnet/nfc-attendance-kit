@@ -17,6 +17,14 @@
 - ランタイム状態（打刻ログ・キャッシュ）は `state/` に保存（ignore 対象）。
 - `gas/` は Google Apps Script（スプレッドシート連携）。Python とは独立。
 
+## 保証
+
+`lib/attendance_rules.py`・`lib/attendance_store.py`・`lib/payroll_calc.py` の公開関数・クラス・メソッドと、その戻り値・送出例外・ログ出力が約束することは、それを守るテストの直前に `# Guarantee: <英語で1文>` と書く。アンダースコア始まりの関数・メソッド、`core/` のエントリポイント、`gas/`、NFC リーダーなどハードウェアの動作、手で確かめる操作は保証にしない。
+
+- 保証を足す・変える・消すときは、先に英文と日本語訳を Issue の保証節に置き、user の承認を受ける
+- コメントを直したら `python3 .claude/scripts/guarantees.py list --write` で `docs/guarantees.md` を書き出す。手では直さない
+- commit の前に `python3 .claude/scripts/guarantees.py changed` を実行し、承認に無い既存の保証が出たら user に聞く
+
 ## 検証手段
 
 - `nix-shell -p python3 python3Packages.pytest --run "pytest"`

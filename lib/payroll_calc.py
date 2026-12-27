@@ -43,7 +43,7 @@ def build_daily_payroll_records(
 
         if act == "IN":
             if emp in open_in:
-                # 前回の IN に対応する OUT がない。d0 キーに missing_out を記録する
+                # There is no OUT for the previous IN. Record missing_out under the d0 key
                 d0 = str(date_jst(open_in[emp]))
                 flags[(emp, d0)].add("missing_out")
                 flags[key].add("double_in")

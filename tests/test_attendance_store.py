@@ -90,7 +90,7 @@ class TestIterJsonl:
 
 
 # ---------------------------------------------------------------------------
-# path functions に副作用がないこと
+# path functions have no side effects
 # ---------------------------------------------------------------------------
 
 
@@ -117,7 +117,7 @@ class TestPathFunctionsNoSideEffects:
 
 
 # ---------------------------------------------------------------------------
-# append_event / iter_events_month の統合
+# Integration of append_event / iter_events_month
 # ---------------------------------------------------------------------------
 
 
@@ -139,7 +139,7 @@ class TestAppendEventRoundtrip:
         assert len(events) == 1
         assert events[0]["emp"] == "emp01"
         assert events[0]["act"] == "IN"
-        # ts は ISO 文字列に変換されて保存される
+        # ts is converted to an ISO string when saved
         assert isinstance(events[0]["ts"], str)
         assert "2026-01-10" in events[0]["ts"]
 
@@ -160,7 +160,7 @@ class TestAppendEventRoundtrip:
 
 
 # ---------------------------------------------------------------------------
-# iter_payroll_month の往復
+# Round trip of iter_payroll_month
 # ---------------------------------------------------------------------------
 
 
@@ -180,7 +180,7 @@ class TestIterPayrollMonth:
 
 
 # ---------------------------------------------------------------------------
-# iter_events_month（公開関数）経由での不正行スキップ
+# Skipping invalid lines through iter_events_month (public function)
 # ---------------------------------------------------------------------------
 
 

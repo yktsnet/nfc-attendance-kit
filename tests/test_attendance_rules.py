@@ -50,7 +50,7 @@ class TestDebounce:
     def test_debounce_is_per_uid(self):
         st = State.empty()
         apply_rules(st, ts(2026, 1, 10, 9, 0), UID, EMP)
-        # 別 UID は制限を受けない
+        # Another UID is not restricted
         result = apply_rules(st, ts(2026, 1, 10, 9, 1), UID2, EMP2)
         assert len(result) == 1
         assert result[0]["act"] == "IN"
@@ -96,7 +96,7 @@ class TestBasicSequence:
 
 
 # ---------------------------------------------------------------------------
-# unknown emp のタップ（uid_map に無いカード等）
+# Taps of an unknown emp (such as a card not in uid_map)
 # ---------------------------------------------------------------------------
 
 
@@ -162,7 +162,7 @@ class TestDayRollover:
         st = State.empty()
         apply_rules(st, ts(2026, 1, 10, 23, 0), UID, EMP)
         sweep_errors(st, ts(2026, 1, 11, 1, 0))
-        # 次のタッチで IN になるはず
+        # The next touch should be IN
         result = apply_rules(st, ts(2026, 1, 11, 9, 0), UID, EMP)
         assert result[0]["act"] == "IN"
 
@@ -294,11 +294,11 @@ class TestFromCurrentMonth:
         ])
         st = self._restore(monkeypatch, tmp_path)
 
-        # 入場中として復元され、次のタップは OUT になる
+        # Restored as being in, so the next tap is OUT
         result = apply_rules(st, ts(2026, 1, 15, 10, 0), UID, "unknown")
         assert len(result) == 1
         assert result[0]["act"] == "OUT"
-        assert result[0]["emp"] == EMP  # 従業員IDも復元されている
+        assert result[0]["emp"] == EMP  # the employee ID is restored too
 
     # Guarantee: State.from_current_month restores a UID that has already done OUT today as a state that ignores another tap on the same day.
     def test_restores_done_day_after_out(self, monkeypatch, tmp_path):
@@ -308,14 +308,14 @@ class TestFromCurrentMonth:
         ])
         st = self._restore(monkeypatch, tmp_path)
 
-        # OUT 済みとして復元され、同日中の再タップは無視される
+        # Restored as already OUT, so another tap on the same day is ignored
         assert apply_rules(st, ts(2026, 1, 15, 11, 30), UID, EMP) == []
 
     # Guarantee: State.from_current_month returns an empty state if there are no events.
     def test_no_events_restores_empty_state(self, monkeypatch, tmp_path):
         st = self._restore(monkeypatch, tmp_path)
 
-        # イベント無しは空の状態。初回タップは IN になる
+        # No events means an empty state. The first tap is IN
         result = apply_rules(st, ts(2026, 1, 15, 9, 0), UID, EMP)
         assert len(result) == 1
         assert result[0]["act"] == "IN"
@@ -324,7 +324,7 @@ class TestFromCurrentMonth:
     def test_reads_only_current_month(self, monkeypatch, tmp_path):
         from lib.attendance_store import append_event, month_events_path
 
-        # 先月のイベント（IN のまま）は現在月の復元対象にならない
+        # Last month's events (left as IN) are not restored for the current month
         prev = month_events_path(tmp_path, ts(2025, 12, 20, 0, 0))
         append_event(prev, {"id": "1", "ts": ts(2025, 12, 20, 9, 0), "uid": UID, "emp": EMP, "act": "IN"})
         st = self._restore(monkeypatch, tmp_path)

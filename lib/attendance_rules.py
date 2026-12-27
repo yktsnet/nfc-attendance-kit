@@ -57,7 +57,7 @@ def apply_rules(st: State, ts: datetime, uid: str, emp: str) -> list[dict]:
         cs.emp = emp
 
     events = []
-    # _errors_for_uid は state を書き換える可能性があるため、呼び出し後に cs を再取得する
+    # _errors_for_uid may rewrite state, so fetch cs again after the call
     events.extend(_errors_for_uid(st, ts, uid))
     cs = st.uid_state[uid]
 

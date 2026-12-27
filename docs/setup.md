@@ -1,8 +1,8 @@
-[🇯🇵 日本語](setup.md) | [🇬🇧 English](setup.en.md)
+[🇬🇧 English](setup.md) | [🇯🇵 日本語](setup.ja.md)
 
 # Setup Guide
 
-NFC リーダーの接続から systemd 常駐・GAS デプロイまでの詳細手順。動作環境の前提は [README](../README.md) の Requirements を参照。
+Detailed steps from connecting the NFC reader through systemd persistence and GAS deployment. For environment prerequisites, see Requirements in the [README](../README.md).
 
 ## 1. Clone
 
@@ -16,7 +16,7 @@ cd ~/nfc
 ```bash
 sudo systemctl enable --now pcscd
 
-# リーダーが認識されているか確認
+# Verify the reader is recognized
 opensc-tool --list-readers
 # → 0: Sony RC-S300 ...
 ```
@@ -33,7 +33,7 @@ nano config/attendance/gas.env
 
 ## 4. NFC Card Registration
 
-UID マップのテンプレートをコピーし、カード UID と社員 ID を対応付ける。
+Copy the UID map template and map card UIDs to employee IDs.
 
 ```bash
 cp config/attendance/uid_map.json.example config/attendance/uid_map.json
@@ -47,11 +47,11 @@ nano config/attendance/uid_map.json
 }
 ```
 
-カードの UID は次のコマンドで確認できる。
+A card's UID can be checked with:
 
 ```bash
 opensc-tool --reader 0 --wait --card-driver default --send-apdu FF:CA:00:00:00
-# "Received" 行の16進バイト列が UID
+# The hex byte string in the "Received" line is the UID
 ```
 
 ## 5. Employee Config
@@ -62,12 +62,12 @@ nano config/employees/emp01.env
 ```
 
 ```ini
-NAME=山田太郎
+NAME=Taro Yamada
 HOURLY_YEN=1500
 ROUND_UNIT_MINUTES=5
 ```
 
-ファイル名（`emp01.env`）は `uid_map.json` の値と一致させる。
+The filename (`emp01.env`) must match the value in `uid_map.json`.
 
 ## 6. systemd Deploy
 
@@ -85,23 +85,23 @@ systemctl --user enable --now attendance-payroll.timer
 loginctl enable-linger $USER
 ```
 
-動作確認：
+Verify:
 
 ```bash
 systemctl --user status attendance-reader
 journalctl --user -u attendance-reader -f
 ```
 
-各サービスの役割と起動対象は [README の Services](../README.md#services) を参照。
+For each service's role and target machine, see [Services in the README](../README.md#services).
 
 ## 7. Google Apps Script Deploy
 
-1. Google スプレッドシートを新規作成し、URL から **スプレッドシート ID** を控える
-2. **拡張機能 → Apps Script** を開く
-3. `gas/nfc_reader/` 内の `Code.js` と `payroll_views.js` を貼り付ける
-4. `Code.js` の `SPREADSHEET_ID` を手順 1 の ID に書き換える
-5. `payroll_views.js` の `PAYROLL_VIEW_EMP_LABELS` に社員 ID と氏名を設定する
-6. **デプロイ → 新しいデプロイ → ウェブアプリ** で公開
-   - 実行ユーザー: **自分**
-   - アクセスできるユーザー: **全員**（リクエストは `ATT_GAS_TOKEN` で検証）
-7. デプロイ URL を `config/attendance/gas.env` の `ATT_GAS_URL` に設定する
+1. Create a new Google Spreadsheet and note the **Spreadsheet ID** from the URL
+2. Open **Extensions → Apps Script**
+3. Paste `Code.js` and `payroll_views.js` from `gas/nfc_reader/`
+4. Replace `SPREADSHEET_ID` in `Code.js` with the ID from step 1
+5. Set employee IDs and names in `PAYROLL_VIEW_EMP_LABELS` in `payroll_views.js`
+6. **Deploy → New deployment → Web app**
+   - Execute as: **Me**
+   - Who has access: **Anyone** (requests are validated with `ATT_GAS_TOKEN`)
+7. Set the deployment URL as `ATT_GAS_URL` in `config/attendance/gas.env`

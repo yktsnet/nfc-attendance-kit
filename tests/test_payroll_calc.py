@@ -31,7 +31,7 @@ def repo(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# 正常系
+# Normal cases
 # ---------------------------------------------------------------------------
 
 
@@ -65,7 +65,7 @@ class TestNormalFlow:
 
     # Guarantee: build_daily_payroll_records puts in min the value of min_raw rounded down to units of ROUND_UNIT_MINUTES.
     def test_rounding_truncates_down(self, repo):
-        # 67 分 → ROUND_UNIT=5 → 65 分
+        # 67 minutes -> ROUND_UNIT=5 -> 65 minutes
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
             ev(ts(2026, 1, 10, 10, 7), "emp01", "OUT"),
@@ -101,21 +101,21 @@ class TestNormalFlow:
 
 
 # ---------------------------------------------------------------------------
-# 丸め・時給設定
+# Rounding and hourly rate settings
 # ---------------------------------------------------------------------------
 
 
 class TestRoundingAndHourly:
     # Guarantee: build_daily_payroll_records returns an empty list if there are no events.
     def test_zero_min_no_record(self, repo):
-        # イベントなし → レコードなし
+        # No events -> no records
         recs, _ = build_daily_payroll_records(repo, [])
         assert recs == []
 
     # Guarantee: build_daily_payroll_records sets missing_hourly_yen if the employee's settings file does not exist.
     # Guarantee: build_daily_payroll_records sets yen to 0 if the employee's settings file does not exist.
     def test_missing_hourly_yen_flag(self, tmp_path):
-        # emp99 の env ファイルが存在しない
+        # The env file of emp99 does not exist
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp99", "IN"),
             ev(ts(2026, 1, 10, 10, 0), "emp99", "OUT"),
@@ -136,12 +136,12 @@ class TestRoundingAndHourly:
             ev(ts(2026, 1, 10, 9, 7), "emp02", "OUT"),
         ]
         recs, _ = build_daily_payroll_records(tmp_path, events)
-        # ROUND_UNIT=0 → 5 に補正 → 7 分 → 5 分
+        # ROUND_UNIT=0 -> corrected to 5 -> 7 minutes -> 5 minutes
         assert recs[0]["min"] == 5
 
 
 # ---------------------------------------------------------------------------
-# 異常検知フラグ
+# Anomaly detection flags
 # ---------------------------------------------------------------------------
 
 
@@ -157,14 +157,14 @@ class TestAnomalyFlags:
 
     # Guarantee: build_daily_payroll_records sets missing_out on the date of an IN whose events ended without an OUT.
     def test_missing_out_from_end_of_events(self, repo):
-        # IN のみで OUT がないまま終わった場合
+        # When it ends with only IN and no OUT
         events = [ev(ts(2026, 1, 10, 9, 0), "emp01", "IN")]
         recs, _ = build_daily_payroll_records(repo, events)
         assert "missing_out" in recs[0]["flags"]
 
     # Guarantee: build_daily_payroll_records sets missing_out on the date of the IN when an ERROR comes after the IN.
     def test_missing_out_from_error_event(self, repo):
-        # ERROR が来たら open_in がクリアされ missing_out が記録される
+        # When ERROR comes, open_in is cleared and missing_out is recorded
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
             ev(ts(2026, 1, 11, 1, 0), "emp01", "ERROR", "day_rollover"),
@@ -195,7 +195,7 @@ class TestAnomalyFlags:
 
     # Guarantee: build_daily_payroll_records sets missing_out on the date of the previous IN when a second IN comes.
     def test_double_in_sets_missing_out_on_first_day(self, repo):
-        # バグ修正の検証: double_in 時に前日の d0 キーに missing_out が立つこと
+        # Verifies a bug fix: on double_in, missing_out is set under the previous day's d0 key
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
             ev(ts(2026, 1, 11, 9, 0), "emp01", "IN"),  # double_in
@@ -207,7 +207,7 @@ class TestAnomalyFlags:
     # Guarantee: build_daily_payroll_records sets double_in on the date of an IN that follows an unclosed IN.
     # Guarantee: build_daily_payroll_records sets missing_out on the date of the previous IN when a second IN comes.
     def test_double_in_same_day(self, repo):
-        # 同日に IN が二回来た場合
+        # When IN comes twice on the same day
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
             ev(ts(2026, 1, 10, 10, 0), "emp01", "IN"),
@@ -220,7 +220,7 @@ class TestAnomalyFlags:
     # Guarantee: build_daily_payroll_records puts the minutes of work that crosses days in the record of the date of the IN side.
     # Guarantee: build_daily_payroll_records sets cross_day on the date of the IN side when the dates of IN and OUT differ.
     def test_cross_day_flag(self, repo):
-        # IN が前日、OUT が翌日
+        # IN on the previous day, OUT on the next day
         events = [
             ev(ts(2026, 1, 10, 23, 0), "emp01", "IN"),
             ev(ts(2026, 1, 11, 1, 0), "emp01", "OUT"),
@@ -228,12 +228,12 @@ class TestAnomalyFlags:
         recs, _ = build_daily_payroll_records(repo, events)
         jan10 = next(r for r in recs if r["date"] == "2026-01-10")
         assert "cross_day" in jan10["flags"]
-        # 勤務時間は IN 側の日付 (jan10) に加算
+        # Working time is added to the date of the IN side (jan10)
         assert jan10["min_raw"] == 120
 
 
 # ---------------------------------------------------------------------------
-# unknown emp の除外
+# Exclusion of unknown emp
 # ---------------------------------------------------------------------------
 
 
@@ -251,7 +251,7 @@ class TestUnknownEmp:
 
 
 # ---------------------------------------------------------------------------
-# record_id の一意性
+# Uniqueness of record_id
 # ---------------------------------------------------------------------------
 
 

@@ -43,7 +43,7 @@ def build_daily_payroll_records(
 
         if act == "IN":
             if emp in open_in:
-                # There is no OUT for the previous IN. Record missing_out under the d0 key
+                # The previous IN has no OUT, so record missing_out under its d0 key
                 d0 = str(date_jst(open_in[emp]))
                 flags[(emp, d0)].add("missing_out")
                 flags[key].add("double_in")

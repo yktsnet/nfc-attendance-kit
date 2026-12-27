@@ -90,7 +90,7 @@ class TestIterJsonl:
 
 
 # ---------------------------------------------------------------------------
-# path functions have no side effects
+# Path functions have no side effects
 # ---------------------------------------------------------------------------
 
 
@@ -117,7 +117,7 @@ class TestPathFunctionsNoSideEffects:
 
 
 # ---------------------------------------------------------------------------
-# Integration of append_event / iter_events_month
+# append_event and iter_events_month together
 # ---------------------------------------------------------------------------
 
 
@@ -160,7 +160,7 @@ class TestAppendEventRoundtrip:
 
 
 # ---------------------------------------------------------------------------
-# Round trip of iter_payroll_month
+# iter_payroll_month round trip
 # ---------------------------------------------------------------------------
 
 
@@ -180,7 +180,7 @@ class TestIterPayrollMonth:
 
 
 # ---------------------------------------------------------------------------
-# Skipping invalid lines through iter_events_month (public function)
+# iter_events_month (public function) skips invalid lines
 # ---------------------------------------------------------------------------
 
 

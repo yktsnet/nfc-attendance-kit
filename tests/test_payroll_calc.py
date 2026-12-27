@@ -115,7 +115,7 @@ class TestRoundingAndHourly:
     # Guarantee: build_daily_payroll_records sets missing_hourly_yen if the employee's settings file does not exist.
     # Guarantee: build_daily_payroll_records sets yen to 0 if the employee's settings file does not exist.
     def test_missing_hourly_yen_flag(self, tmp_path):
-        # The env file of emp99 does not exist
+        # emp99 has no env file
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp99", "IN"),
             ev(ts(2026, 1, 10, 10, 0), "emp99", "OUT"),
@@ -157,14 +157,14 @@ class TestAnomalyFlags:
 
     # Guarantee: build_daily_payroll_records sets missing_out on the date of an IN whose events ended without an OUT.
     def test_missing_out_from_end_of_events(self, repo):
-        # When it ends with only IN and no OUT
+        # The events end with an IN and no OUT
         events = [ev(ts(2026, 1, 10, 9, 0), "emp01", "IN")]
         recs, _ = build_daily_payroll_records(repo, events)
         assert "missing_out" in recs[0]["flags"]
 
     # Guarantee: build_daily_payroll_records sets missing_out on the date of the IN when an ERROR comes after the IN.
     def test_missing_out_from_error_event(self, repo):
-        # When ERROR comes, open_in is cleared and missing_out is recorded
+        # An ERROR event clears open_in and records missing_out
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
             ev(ts(2026, 1, 11, 1, 0), "emp01", "ERROR", "day_rollover"),
@@ -195,7 +195,7 @@ class TestAnomalyFlags:
 
     # Guarantee: build_daily_payroll_records sets missing_out on the date of the previous IN when a second IN comes.
     def test_double_in_sets_missing_out_on_first_day(self, repo):
-        # Verifies a bug fix: on double_in, missing_out is set under the previous day's d0 key
+        # Regression test: on double_in, missing_out is set under the previous day's d0 key
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
             ev(ts(2026, 1, 11, 9, 0), "emp01", "IN"),  # double_in
@@ -207,7 +207,7 @@ class TestAnomalyFlags:
     # Guarantee: build_daily_payroll_records sets double_in on the date of an IN that follows an unclosed IN.
     # Guarantee: build_daily_payroll_records sets missing_out on the date of the previous IN when a second IN comes.
     def test_double_in_same_day(self, repo):
-        # When IN comes twice on the same day
+        # Two INs on the same day
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
             ev(ts(2026, 1, 10, 10, 0), "emp01", "IN"),
@@ -233,7 +233,7 @@ class TestAnomalyFlags:
 
 
 # ---------------------------------------------------------------------------
-# Exclusion of unknown emp
+# Unknown emps are excluded
 # ---------------------------------------------------------------------------
 
 

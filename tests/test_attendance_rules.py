@@ -96,7 +96,7 @@ class TestBasicSequence:
 
 
 # ---------------------------------------------------------------------------
-# Taps of an unknown emp (such as a card not in uid_map)
+# Taps with an unknown emp (such as a card not in uid_map)
 # ---------------------------------------------------------------------------
 
 
@@ -162,7 +162,7 @@ class TestDayRollover:
         st = State.empty()
         apply_rules(st, ts(2026, 1, 10, 23, 0), UID, EMP)
         sweep_errors(st, ts(2026, 1, 11, 1, 0))
-        # The next touch should be IN
+        # The next tap should be IN
         result = apply_rules(st, ts(2026, 1, 11, 9, 0), UID, EMP)
         assert result[0]["act"] == "IN"
 
@@ -294,7 +294,7 @@ class TestFromCurrentMonth:
         ])
         st = self._restore(monkeypatch, tmp_path)
 
-        # Restored as being in, so the next tap is OUT
+        # Restored as clocked in, so the next tap is OUT
         result = apply_rules(st, ts(2026, 1, 15, 10, 0), UID, "unknown")
         assert len(result) == 1
         assert result[0]["act"] == "OUT"

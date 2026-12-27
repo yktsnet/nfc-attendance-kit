@@ -1,8 +1,8 @@
 [🇬🇧 English](setup.md) | [🇯🇵 日本語](setup.ja.md)
 
-# Setup Guide
+# Setup guide
 
-Detailed steps from connecting the NFC reader through systemd persistence and GAS deployment. For environment prerequisites, see Requirements in the [README](../README.md).
+This guide takes you from connecting the NFC reader to running the services under systemd and deploying GAS. For environment prerequisites, see Requirements in the [README](../README.md).
 
 ## 1. Clone
 
@@ -11,7 +11,7 @@ git clone https://github.com/yktsnet/nfc-attendance-kit.git ~/nfc
 cd ~/nfc
 ```
 
-## 2. PCSC Service
+## 2. PCSC service
 
 ```bash
 sudo systemctl enable --now pcscd
@@ -31,7 +31,7 @@ nano config/attendance/discord.env
 nano config/attendance/gas.env
 ```
 
-## 4. NFC Card Registration
+## 4. NFC card registration
 
 Copy the UID map template and map card UIDs to employee IDs.
 
@@ -47,14 +47,14 @@ nano config/attendance/uid_map.json
 }
 ```
 
-A card's UID can be checked with:
+Check a card's UID with:
 
 ```bash
 opensc-tool --reader 0 --wait --card-driver default --send-apdu FF:CA:00:00:00
 # The hex byte string in the "Received" line is the UID
 ```
 
-## 5. Employee Config
+## 5. Employee config
 
 ```bash
 cp config/employees/emp.env.example config/employees/emp01.env
@@ -69,7 +69,7 @@ ROUND_UNIT_MINUTES=5
 
 The filename (`emp01.env`) must match the value in `uid_map.json`.
 
-## 6. systemd Deploy
+## 6. systemd deploy
 
 ```bash
 mkdir -p ~/.config/systemd/user
@@ -94,7 +94,7 @@ journalctl --user -u attendance-reader -f
 
 For each service's role and target machine, see [Services in the README](../README.md#services).
 
-## 7. Google Apps Script Deploy
+## 7. Google Apps Script deploy
 
 1. Create a new Google Spreadsheet and note the **Spreadsheet ID** from the URL
 2. Open **Extensions → Apps Script**

@@ -1,7 +1,5 @@
 # CLAUDE.md
 
-@context/conventions.md
-
 ## コマンド
 
 - テスト: `nix-shell -p python3 python3Packages.pytest --run "pytest"`（pytest.ini で pythonpath=. 設定済み）
@@ -16,6 +14,13 @@
 - 設定は `config/` 配下の `.env` ファイルと JSON。秘密値は `.gitignore` で除外済み。
 - ランタイム状態（打刻ログ・キャッシュ）は `state/` に保存（ignore 対象）。
 - `gas/` は Google Apps Script（スプレッドシート連携）。Python とは独立。
+
+## 規約
+
+- 時刻は `lib/time_jst.py` 経由で JST を扱う。
+- 設定は `lib/env_loader.py` で読む。テンプレートは `.example` を付けて追跡し、実値は ignore する。
+- テストは NFC リーダー・Discord・GAS に依存させない。
+- GAS との連携は `lib/gas_sync.py` からの HTTP だけで行う。
 
 ## 保証
 

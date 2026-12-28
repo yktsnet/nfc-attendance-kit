@@ -62,7 +62,7 @@ class TestDebounce:
 
 
 class TestBasicSequence:
-    # Guarantee: apply_rules returns, for the first tap of a UID, an IN event that has the passed employee ID in emp.
+    # Guarantee: For the first tap of a UID, apply_rules returns an IN event with the passed employee ID in emp.
     def test_first_tap_is_in(self):
         st = State.empty()
         result = apply_rules(st, ts(2026, 1, 10, 9, 0), UID, EMP)
@@ -101,7 +101,7 @@ class TestBasicSequence:
 
 
 class TestUnknownEmpTap:
-    # Guarantee: apply_rules uses, for a tap whose emp is "unknown", the employee ID already recorded for that UID as emp.
+    # Guarantee: For a tap whose emp is "unknown", apply_rules uses the employee ID already recorded for that UID as emp.
     def test_unknown_emp_tap_uses_last_known_emp(self):
         st = State.empty()
         apply_rules(st, ts(2026, 1, 10, 9, 0), UID, EMP)  # IN by known emp
@@ -109,7 +109,7 @@ class TestUnknownEmpTap:
         assert result[0]["act"] == "OUT"
         assert result[0]["emp"] == EMP
 
-    # Guarantee: apply_rules does not overwrite the employee ID recorded in the state on a tap whose emp is "unknown".
+    # Guarantee: A tap whose emp is "unknown" does not overwrite the employee ID that apply_rules has recorded in the state.
     def test_unknown_emp_tap_does_not_overwrite_stored_emp(self):
         st = State.empty()
         apply_rules(st, ts(2026, 1, 10, 9, 0), UID, EMP)
@@ -224,7 +224,7 @@ class TestSweepNotInside:
         result = sweep_errors(st, ts(2026, 1, 11, 0, 0))
         assert result == []
 
-    # Guarantee: sweep_errors returns errors only for the UIDs that are inside among multiple UIDs.
+    # Guarantee: Given multiple UIDs, sweep_errors returns errors only for those that are inside.
     def test_multiple_uids_only_inside_flagged(self):
         st = State.empty()
         apply_rules(st, ts(2026, 1, 10, 9, 0), UID, EMP)  # IN

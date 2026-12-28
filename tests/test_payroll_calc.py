@@ -37,7 +37,7 @@ def repo(tmp_path):
 
 class TestNormalFlow:
     # Guarantee: build_daily_payroll_records puts the number of minutes between IN and OUT in min_raw.
-    # Guarantee: build_daily_payroll_records puts in yen the amount at the hourly rate obtained by multiplying min by HOURLY_YEN.
+    # Guarantee: build_daily_payroll_records sets yen to min × HOURLY_YEN / 60, rounded down.
     def test_in_out_60min(self, repo):
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
@@ -52,7 +52,7 @@ class TestNormalFlow:
         assert r["flags"] == []
 
     # Guarantee: build_daily_payroll_records puts the number of minutes between IN and OUT in min_raw.
-    # Guarantee: build_daily_payroll_records puts in yen the amount at the hourly rate obtained by multiplying min by HOURLY_YEN.
+    # Guarantee: build_daily_payroll_records sets yen to min × HOURLY_YEN / 60, rounded down.
     def test_in_out_90min(self, repo):
         events = [
             ev(ts(2026, 1, 10, 9, 0), "emp01", "IN"),
@@ -155,7 +155,7 @@ class TestAnomalyFlags:
         assert "orphan_out" in recs[0]["flags"]
         assert recs[0]["yen"] == 0
 
-    # Guarantee: build_daily_payroll_records sets missing_out on the date of an IN whose events ended without an OUT.
+    # Guarantee: build_daily_payroll_records sets missing_out on the date of an IN if the events end without its OUT.
     def test_missing_out_from_end_of_events(self, repo):
         # The events end with an IN and no OUT
         events = [ev(ts(2026, 1, 10, 9, 0), "emp01", "IN")]

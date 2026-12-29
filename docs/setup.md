@@ -1,17 +1,23 @@
 [🇬🇧 English](setup.md) | [🇯🇵 日本語](setup.ja.md)
 
-# Setup guide
+# Setup
 
-This guide takes you from connecting the NFC reader to running the services under systemd and deploying GAS. For environment prerequisites, see Requirements in the [README](../README.md).
+From connecting the NFC reader to running the services and linking the spreadsheet. [Setup in the README](../README.md#setup) lists what you need, and [operations.md](operations.md) covers the work after installation.
 
-## 1. Clone
+## 1. Clone and packages
+
+Clone to `~/nfc`, because the systemd units expect that location. The steps assume Ubuntu 22.04 or later, Debian 11 or later, or Raspberry Pi OS.
 
 ```bash
 git clone https://github.com/yktsnet/nfc-attendance-kit.git ~/nfc
 cd ~/nfc
+
+sudo apt update
+sudo apt install -y pcscd libccid opensc
+python3 --version  # 3.11 or later
 ```
 
-## 2. PCSC service
+## 2. PC/SC service
 
 ```bash
 sudo systemctl enable --now pcscd
@@ -92,7 +98,7 @@ systemctl --user status attendance-reader
 journalctl --user -u attendance-reader -f
 ```
 
-For each service's role and target machine, see [Services in the README](../README.md#services).
+To split the services across machines, check the table in [How it works in the README](../README.md#how-it-works) and enable only the ones each machine runs. The payroll calculation runs every day at 0:05 JST.
 
 ## 7. Google Apps Script deploy
 
@@ -100,8 +106,10 @@ For each service's role and target machine, see [Services in the README](../READ
 2. Open **Extensions → Apps Script**
 3. Paste `Code.js` and `payroll_views.js` from `gas/nfc_reader/`
 4. Replace `SPREADSHEET_ID` in `Code.js` with the ID from step 1
-5. Set employee IDs and names in `PAYROLL_VIEW_EMP_LABELS` in `payroll_views.js`
+5. Leave `PAYROLL_VIEW_EMP_LABELS` in `payroll_views.js` empty. Names come from the employee config
 6. **Deploy → New deployment → Web app**
    - Execute as: **Me**
-   - Who has access: **Anyone** (requests are validated with `ATT_GAS_TOKEN`)
+   - Who has access: **Anyone**
 7. Set the deployment URL as `ATT_GAS_URL` in `config/attendance/gas.env`
+
+`Code.js` does not check who is sending. Anyone who knows the deployment URL can write records, and can also delete them, so do not publish it. `ATT_GAS_TOKEN` is sent with each request, but `Code.js` does not use it.
